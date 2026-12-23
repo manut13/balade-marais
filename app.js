@@ -2,6 +2,8 @@
 // ---- Réglages ----
 const ZONE = { sud: 50.735, ouest: 2.17, nord: 50.84, est: 2.35 };
 const VITESSE_MAX = 6; // km/h, en bateau (livret de l'office de tourisme)
+const ZOOM_DETAIL = 15; // fossés, parkings et toilettes : visibles à partir de ce zoom
+const DELAI_VERIF = 7 * 864e5; // recherche d'une carte plus récente : une fois par semaine
 const SERVEURS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter'
@@ -32,10 +34,25 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '© contributeurs OpenStreetMap'
 }).addTo(carte);
 const coucheVoies = L.layerGroup().addTo(carte);
+const coucheFins = L.layerGroup(); // petites voies
 const couchePoints = L.layerGroup().addTo(carte);
+const coucheDetails = L.layerGroup(); // parkings, toilettes, panneaux
+function reglerDetail() {
+  const proche = carte.getZoom() >= ZOOM_DETAIL;
+  for (const c of [coucheFins, coucheDetails]) proche ? c.addTo(carte) : c.remove();
+  ordonner();
+}
+let misesEau = [];
+function ordonner() { // les repères passent au-dessus des voies
+  for (const g of [coucheDetails, couchePoints]) if (carte.hasLayer(g)) g.eachLayer(m => m.bringToFront());
+  misesEau.forEach(m => m.bringToFront());
+  coucheSignaux.eachLayer(m => m.bringToFront());
+  marqueur?.bringToFront();
+}
 const coucheSignaux = L.layerGroup().addTo(carte);
 const ligneTrajet = L.polyline([], { color: '#f28c00', weight: 5 }).addTo(carte);
 let marqueur = null, cercle = null;
+carte.on('zoomend', reglerDetail); reglerDetail();
 
 function bulle(titre, texte) { // textContent : aucun HTML venu des données
   const d = document.createElement('div'), b = document.createElement('strong');
@@ -78,6 +95,7 @@ async function copieFournie() {
     if (!r.ok) return false;
     const j = await r.json();
     if (!j.elements?.length) return false;
+    ecrire('verif', Date.now());
     const date = Date.parse(j.osm3s?.timestamp_osm_base) || Date.now();
     if (donnees && donnees.date >= date) return false;
     donnees = { date, elements: j.elements };
@@ -103,10 +121,15 @@ async function telecharger() {
   if (await copieFournie()) return;
   message(donnees ? 'Mise à jour impossible. La carte déjà enregistrée reste utilisable.' : 'Carte détaillée indisponible. Réessayez avec du réseau, dans « Plus ».', 8000);
 }
+async function verifier() {
+  const age = Date.now() - lire('verif', 0);
+  if (age >= 0 && age < DELAI_VERIF) return;
+  await copieFournie();
+}
 async function charger() {
   try {
     const r = await (await caches.open('donnees')).match('donnees-osm.json');
-    if (r) { donnees = await r.json(); dessiner(); copieFournie(); return; }
+    if (r) { donnees = await r.json(); dessiner(); verifier(); return; }
   } catch { /* cache indisponible */ }
   message('Chargement de la carte du marais…', 0);
   if (!await copieFournie()) await telecharger();
@@ -125,7 +148,8 @@ function centre(e) {
   return null;
 }
 function dessiner() {
-  coucheVoies.clearLayers(); couchePoints.clearLayers();
+  for (const c of [coucheVoies, coucheFins, couchePoints, coucheDetails]) c.clearLayers();
+  misesEau = [];
   $('etatDonnees').textContent = donnees ? `Carte détaillée du ${new Date(donnees.date).toLocaleDateString('fr-FR')}.` : 'Carte détaillée pas encore téléchargée.';
   if (!donnees) return;
   for (const e of donnees.elements) {
@@ -135,20 +159,25 @@ function dessiner() {
       const actif = eau === (mode === 'bateau');
       const non = actif && interdit(t);
       const large = t.waterway === 'river' || t.waterway === 'canal';
+      const petite = eau ? !large && !t.name : !actif; // une voie qui porte un nom reste visible de loin
       const l = L.polyline(e.geometry.filter(Boolean).map(p => [p.lat, p.lon]), {
         color: non ? '#c62828' : eau ? '#1676b8' : '#a3591b',
-        weight: actif ? (large || chemin ? 4 : 2.5) : 1.5,
+        weight: !actif ? 1.5 : chemin ? 3 : large ? 4.5 : t.name ? 3 : 1.5,
         opacity: actif ? 0.9 : 0.35, dashArray: non ? '6 6' : null
       });
       if (actif) l.bindPopup(() => bulle(t.name || (eau ? "Voie d'eau" : 'Chemin'), non ? 'Accès interdit ou privé' : 'Accès non vérifié'));
-      l.addTo(coucheVoies);
+      l.addTo(petite ? coucheFins : coucheVoies);
       continue;
     }
     const genre = POINTS[t.leisure] || POINTS[t.tourism] || POINTS[t.amenity], c = centre(e);
     if (!genre || !c || t.access === 'private' || t.access === 'no') continue;
-    L.circleMarker(c, { radius: 7, color: '#fff', weight: 2, fillColor: genre[1], fillOpacity: 1 })
-      .bindPopup(() => bulle(t.name || genre[0], t.name ? genre[0] : '')).addTo(couchePoints);
+    const miseEau = t.leisure === 'slipway' && mode === 'bateau';
+    const detail = ['parking', 'toilets'].includes(t.amenity) || t.tourism === 'information';
+    const m = L.circleMarker(c, { radius: miseEau ? 11 : detail ? 5 : 7, color: miseEau ? '#17302a' : '#fff', weight: miseEau ? 3 : 2, fillColor: miseEau ? '#35d0e6' : genre[1], fillOpacity: 1 })
+      .bindPopup(() => bulle(t.name || genre[0], t.name ? genre[0] : '')).addTo(detail ? coucheDetails : couchePoints);
+    if (miseEau) misesEau.push(m);
   }
+  ordonner();
 }
 function choisirMode(m) {
   mode = m; ecrire('mode', m);
