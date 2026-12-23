@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Balade au marais</title>
+<meta name="theme-color" content="#17453b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="icon" href="icone-192.png">
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="modes" role="group" aria-label="Mode de balade">
+    <button data-mode="bateau">Bateau</button>
+    <button data-mode="pied">À pied</button>
+    <button data-mode="velo">Vélo</button>
+  </div>
+</header>
+<div id="carte"></div>
+<div id="alerte" role="alert" hidden></div>
+<div id="message" role="status" hidden></div>
+<button id="centrer" aria-label="Me suivre sur la carte">Me suivre</button>
+<footer>
+  <div class="mesure"><strong id="vitesse">–</strong><span>km/h</span></div>
+  <div class="mesure"><strong id="distance">0,0</strong><span>km</span></div>
+  <button id="trace">Démarrer</button>
+  <button id="signaler" class="secondaire">Signaler</button>
+  <button id="menu" class="secondaire">Plus</button>
+</footer>
+
+<dialog id="dlgSignaler">
+  <h2>Signaler ici</h2>
+  <p id="lieuSignal"></p>
+  <label>Type
+    <select id="typeSignal">
+      <option>Passage envasé</option>
+      <option>Passage bloqué</option>
+      <option>Accès privé</option>
+      <option>Danger</option>
+      <option>Faune ou flore</option>
+      <option>Beau point de vue</option>
+    </select>
+  </label>
+  <label>Remarque <input id="noteSignal" maxlength="200" autocomplete="off"></label>
+  <div class="actions">
+    <button id="annulerSignal" class="secondaire">Annuler</button>
+    <button id="validerSignal">Enregistrer</button>
+  </div>
+</dialog>
+
+<dialog id="dlgMenu">
+  <h2>Carte et données</h2>
+  <ul class="legende">
+    <li><i style="background:#1676b8"></i>Voie d'eau</li>
+    <li><i style="background:#a3591b"></i>Chemin</li>
+    <li><i style="background:#c62828"></i>Accès interdit ou privé, d'après OpenStreetMap</li>
+  </ul>
+  <p>Plus de 90 % du marais est privé. Une voie qui n'est pas en rouge n'est pas forcément autorisée : fiez-vous aux panneaux.</p>
+  <p id="etatDonnees"></p>
+  <button id="majDonnees">Mettre à jour la carte</button>
+  <button id="exportGpx" class="secondaire">Exporter mon trajet (GPX)</button>
+  <button id="exportSignaux" class="secondaire">Exporter mes signalements</button>
+  <button id="fermerMenu" class="secondaire">Fermer</button>
+</dialog>
+<script src="leaflet/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;font:16px/1.4 system-ui,sans-serif;color:#17302a;background:#17453b;position:relative;overflow:hidden}
+header{padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
+.modes{display:flex;gap:6px}
+.modes button{flex:1;background:transparent;color:#fff;border:1px solid #6f978c}
+.modes button[aria-pressed=true]{background:#fff;color:#17453b;border-color:#fff}
+button{font:inherit;font-weight:600;min-height:46px;padding:0 14px;border:0;border-radius:10px;background:#17453b;color:#fff;cursor:pointer}
+button.secondaire{background:#e3ece8;color:#17453b}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f2b134;outline-offset:2px}
+#carte{flex:1;min-height:0;background:#e9efe6;z-index:0}
+footer{display:flex;align-items:center;gap:8px;background:#fff;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+footer button{flex:1;padding:0 6px;font-size:15px}
+.mesure{min-width:46px;text-align:center;line-height:1.1}
+.mesure strong{display:block;font-size:21px;font-variant-numeric:tabular-nums}
+.mesure span{font-size:12px;color:#4c645d}
+#centrer{position:absolute;right:12px;bottom:calc(104px + env(safe-area-inset-bottom));box-shadow:0 2px 8px #0005;z-index:5}
+#centrer[aria-pressed=true]{background:#1676b8}
+#alerte,#message{position:absolute;left:12px;right:12px;top:calc(74px + env(safe-area-inset-top));padding:12px 14px;border-radius:10px;z-index:6;font-weight:600}
+#alerte{background:#c62828;color:#fff;font-size:18px}
+#message{background:#fff;box-shadow:0 2px 8px #0004;top:calc(130px + env(safe-area-inset-top))}
+dialog{border:0;border-radius:14px;padding:20px;width:min(92vw,420px);max-height:88vh;color:inherit}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0 0 10px;font-size:20px}
+dialog label{display:block;margin:12px 0;font-weight:600}
+dialog input,dialog select{display:block;width:100%;font:inherit;padding:11px;margin-top:4px;border:1px solid #8aa39b;border-radius:8px;background:#fff;color:inherit}
+#dlgMenu button{width:100%;margin-top:8px}
+.actions{display:flex;gap:8px}.actions button{flex:1}
+.legende{list-style:none;padding:0;margin:0}
+.legende li{display:flex;align-items:center;gap:10px;margin:6px 0}
+.legende i{flex:none;width:26px;height:5px;border-radius:3px}
+.leaflet-control-attribution{font-size:10px}
