@@ -19,7 +19,7 @@ footer button{flex:1;padding:0 6px;font-size:15px}
 #centrer[aria-pressed=true]{background:#1676b8}
 #alerte,#message{position:absolute;left:12px;right:12px;top:calc(74px + env(safe-area-inset-top));padding:12px 14px;border-radius:10px;z-index:6;font-weight:600}
 #alerte{background:#c62828;color:#fff;font-size:18px}
-#message{background:#fff;box-shadow:0 2px 8px #0004;top:calc(130px + env(safe-area-inset-top))}
+#message{background:#fff;box-shadow:0 2px 8px #0004;top:auto;bottom:calc(164px + env(safe-area-inset-bottom))}
 dialog{border:0;border-radius:14px;padding:20px;width:min(92vw,420px);max-height:88vh;color:inherit}
 dialog::backdrop{background:#0008}
 dialog h2{margin:0 0 10px;font-size:20px}

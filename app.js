@@ -61,6 +61,31 @@ nwr[tourism~"^(information|picnic_site|viewpoint|attraction)$"]${b};
 nwr[amenity~"^(parking|toilets|boat_rental)$"]${b};
 );out geom;`;
 }
+async function garder() {
+  try {
+    const c = await caches.open('donnees');
+    await c.put('donnees-osm.json', new Response(JSON.stringify(donnees)));
+    return true;
+  } catch { return false; } // pas de HTTPS : la carte ne sera pas gardée hors ligne
+}
+function annoncer(garde) {
+  message(garde ? 'Carte enregistrée : les voies restent visibles sans réseau.' : 'Carte chargée, mais non gardée hors ligne (il faut une adresse en HTTPS).');
+}
+// Copie des données publiée avec l'appli (carte-marais.json, voir telecharger-carte.sh)
+async function copieFournie() {
+  try {
+    const r = await fetch('carte-marais.json');
+    if (!r.ok) return false;
+    const j = await r.json();
+    if (!j.elements?.length) return false;
+    const date = Date.parse(j.osm3s?.timestamp_osm_base) || Date.now();
+    if (donnees && donnees.date >= date) return false;
+    donnees = { date, elements: j.elements };
+    const garde = await garder();
+    dessiner(); annoncer(garde);
+    return true;
+  } catch { return false; }
+}
 async function telecharger() {
   message('Téléchargement de la carte du marais…', 0);
   for (const url of SERVEURS) {
@@ -70,25 +95,21 @@ async function telecharger() {
       const j = await r.json();
       if (!j.elements?.length) continue;
       donnees = { date: Date.now(), elements: j.elements };
-      let garde = false;
-      try {
-        const c = await caches.open('donnees');
-        await c.put('donnees-osm.json', new Response(JSON.stringify(donnees)));
-        garde = true;
-      } catch { /* pas de HTTPS : la carte ne sera pas gardée hors ligne */ }
-      dessiner();
-      message(garde ? 'Carte enregistrée : les voies restent visibles sans réseau.' : 'Carte chargée, mais non gardée hors ligne (il faut une adresse en HTTPS).');
+      const garde = await garder();
+      dessiner(); annoncer(garde);
       return;
     } catch { /* serveur suivant */ }
   }
+  if (await copieFournie()) return;
   message(donnees ? 'Mise à jour impossible. La carte déjà enregistrée reste utilisable.' : 'Carte détaillée indisponible. Réessayez avec du réseau, dans « Plus ».', 8000);
 }
 async function charger() {
   try {
     const r = await (await caches.open('donnees')).match('donnees-osm.json');
-    if (r) { donnees = await r.json(); dessiner(); return; }
+    if (r) { donnees = await r.json(); dessiner(); copieFournie(); return; }
   } catch { /* cache indisponible */ }
-  await telecharger();
+  message('Chargement de la carte du marais…', 0);
+  if (!await copieFournie()) await telecharger();
 }
 
 function interdit(t) {

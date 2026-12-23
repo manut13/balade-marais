@@ -1,5 +1,5 @@
 // Garde l'application et les fonds de carte déjà vus pour un usage sans réseau.
-const APPLI = 'appli-v1', FONDS = 'fonds', MAX_FONDS = 1500;
+const APPLI = 'appli-v2', FONDS = 'fonds', MAX_FONDS = 1500;
 const FICHIERS = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'icone-192.png', 'icone-512.png', 'leaflet/leaflet.css', 'leaflet/leaflet.js'];
 
